@@ -26,11 +26,13 @@ module "spot_requests" {
   additional_volumes = lookup(var.additional_volumes, each.key, {})
   encrypt_volumes    = var.encrypt_volumes
   additional_tags    = merge(var.default_tags, each.value.additional_tags)
+  region             = var.region
 
   user_data_replace_on_change = coalesce(each.value.user_data_replace_on_change, true)
 }
 
 resource "aws_eip" "spot_requests" {
+  region   = var.region
   for_each = { for name, instance in var.spot_requests : name => coalesce(instance.hostname, "${name}-${var.tag_environment}.${var.route53_zone_name}") if instance.subnet_type == "public" }
 
   tags = {
@@ -41,6 +43,7 @@ resource "aws_eip" "spot_requests" {
 }
 
 resource "aws_eip_association" "spot_requests" {
+  region   = var.region
   for_each = { for name, instance in var.spot_requests : name => module.spot_requests[name] if instance.subnet_type == "public" }
 
   instance_id   = each.value.instance_id
