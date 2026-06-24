@@ -50,7 +50,7 @@ module "environment" {
 |------|-------------|------|---------|
 | `spot_requests` | Map of spot requests to spot instance variables | `map(object(...))` | `{}` |
 | `on_demand_requests` | Map of on-demand requests to on-demand instance variables | `map(object(...))` | `{}` |
-| `backup` | Map of backup variables | `object({enabled=bool, rules=map(object({schedule=string, retention=number}))})` | `{ enabled = false }` |
+| `backup` | Map of backup variables | `object({enabled=bool, rules=map(object({schedule=string, retention=number, completion_window=optional(number)}))})` | `{ enabled = false }` |
 | `default_tags` | Default tags to apply to all resources | `map(string)` | `{}` |
 | `tag_environment` | The name of the environment to use in resource tagging | `string` | n/a |
 | `vpc_id` | The VPC to deploy into | `string` | n/a |
@@ -96,6 +96,7 @@ Each entry in `rules` is an object:
 |------|------|----------|-------------|
 | `schedule` | `string` | yes | Cron schedule for the rule |
 | `retention` | `number` | yes | Number of days to keep backups |
+| `completion_window` | `number` | no | Minutes before a backup job is canceled if not complete. Defaults to AWS's default (180) when omitted |
 
 Example:
 
@@ -104,8 +105,9 @@ backup = {
   enabled = true
   rules = {
     daily = {
-      schedule  = "cron(0 5 * * ? *)"
-      retention = 30
+      schedule          = "cron(0 5 * * ? *)"
+      retention         = 30
+      completion_window = 240
     }
     weekly = {
       schedule  = "cron(0 5 ? * 1 *)"
