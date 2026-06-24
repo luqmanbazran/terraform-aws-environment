@@ -50,7 +50,7 @@ module "environment" {
 |------|-------------|------|---------|
 | `spot_requests` | Map of spot requests to spot instance variables | `map(object(...))` | `{}` |
 | `on_demand_requests` | Map of on-demand requests to on-demand instance variables | `map(object(...))` | `{}` |
-| `backup` | Map of backup variables | `object({enabled=bool, schedule=string, retention=number})` | `{ enabled = false }` |
+| `backup` | Map of backup variables | `object({enabled=bool, rules=map(object({schedule=string, retention=number}))})` | `{ enabled = false }` |
 | `default_tags` | Default tags to apply to all resources | `map(string)` | `{}` |
 | `tag_environment` | The name of the environment to use in resource tagging | `string` | n/a |
 | `vpc_id` | The VPC to deploy into | `string` | n/a |
@@ -88,8 +88,32 @@ module "environment" {
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `enabled` | `bool` | yes | Whether to enable backups |
-| `schedule` | `string` | when `enabled` | Cron schedule for the backup plan |
-| `retention` | `number` | when `enabled` | Number of days to keep backups |
+| `rules` | `map(object)` | when `enabled` | Map of backup rules added to the single backup plan (the map key becomes the rule name). At least one rule is required when `enabled` is `true`, and must be empty when disabled |
+
+Each entry in `rules` is an object:
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `schedule` | `string` | yes | Cron schedule for the rule |
+| `retention` | `number` | yes | Number of days to keep backups |
+
+Example:
+
+```hcl
+backup = {
+  enabled = true
+  rules = {
+    daily = {
+      schedule  = "cron(0 5 * * ? *)"
+      retention = 30
+    }
+    weekly = {
+      schedule  = "cron(0 5 ? * 1 *)"
+      retention = 90
+    }
+  }
+}
+```
 
 ## Outputs
 
